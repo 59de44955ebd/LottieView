@@ -10,3 +10,10 @@ LottieView is based on [lottie-web](https://github.com/airbnb/lottie-web), uses 
 
 *LottieView in Windows 11 (dark mode)*
 ![](screenshots/lottieview_win11_dark.png)
+
+## Build/Freeze
+
+```
+pip install -r requirements.txt
+make_dist_x64.cmd
+```

@@ -19,14 +19,14 @@ echo.
 echo ****************************************
 echo Running pyinstaller...
 echo ****************************************
-set PYTHONPATH=src
 pyinstaller --noupx -w -n "%APP_NAME%" -i %ICON% -r "src\resources.dll" -D "src\main.py" --hidden-import webview2 --contents-directory %DATA_DIR%
 
 echo.
 echo ****************************************
 echo Copying resources...
 echo ****************************************
-copy "src\webview2\native\win-amd64\loader.dll" "dist\%APP_NAME%\%DATA_DIR%\"
+for /F "delims=" %%a in ('python -c "import webview2;print(webview2.__path__[0])"') do set "WEBVIEW2_DIR=%%a"
+copy "%WEBVIEW2_DIR%\native\win-amd64\webview2_loader.dll" "dist\%APP_NAME%\%DATA_DIR%\"
 xcopy /e "src\app" "dist\%APP_NAME%\%DATA_DIR%\app\" >nul
 copy "src\update.ps1" "dist\%APP_NAME%\%DATA_DIR%\"
 
