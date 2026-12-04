@@ -3,23 +3,31 @@ setlocal EnableDelayedExpansion
 
 REM Config
 set APP_NAME=LottieView
+set APP_DIR=src
 set ICON=NONE
 set DATA_DIR=data
 
 cd /d %~dp0
 set DIR=%CD%
-set APP_DIR=%CD%\dist\%APP_NAME%\
+set DIST_DIR=%CD%\dist\%APP_NAME%\
 
 REM Cleanup dist folder
 rd /s /q "dist\%APP_NAME%" 2>nul
 del "dist\%APP_NAME%-x64-portable.7z" 2>nul
 del "dist\%APP_NAME%-x64-setup.exe" 2>nul
 
+REM OPTIONAL: "Compile" winapp constants and functions - saves some KB of memory and speeds up app loading.
+rd /s /q "%TMP%\winapp" 2>nul
+for /F "delims=" %%a in ('python -c "import winapp;print(winapp.__path__[0])"') do set "WINAPP_DIR=%%a"
+xcopy /e "%WINAPP_DIR%" "%TMP%\winapp\" >nul
+python "%WINAPP_DIR%\utils\compile_const.py" "%TMP%\winapp" "%APP_DIR%"
+python "%WINAPP_DIR%\utils\compile_dlls.py" "%TMP%\winapp" "%APP_DIR%"
+
 echo.
 echo ****************************************
 echo Running pyinstaller...
 echo ****************************************
-pyinstaller --noupx -w -n "%APP_NAME%" -i %ICON% -r "src\resources.dll" -D "src\main.py" --hidden-import webview2 --contents-directory %DATA_DIR%
+pyinstaller --noupx -w -n "%APP_NAME%" -i %ICON% -r "src\resources.dll" -D "%APP_DIR%\main.py" -p "%TMP%" --contents-directory %DATA_DIR%
 
 echo.
 echo ****************************************
@@ -90,9 +98,9 @@ echo ****************************************
 echo Creating installer...
 echo ****************************************
 
-REM Get length of APP_DIR
+REM Get length of DIST_DIR
 set TF=%TMP%\x
-echo %APP_DIR%> %TF%
+echo %DIST_DIR%> %TF%
 for %%? in (%TF%) do set /a LEN=%%~z? - 2
 del %TF%
 
@@ -100,7 +108,7 @@ call :make_abs_nsh nsis\uninstall_list.nsh
 
 del "%NSH%" 2>nul
 
-cd "%APP_DIR%"
+cd "%DIST_DIR%"
 
 for /F %%f in ('dir /b /a-d') do (
 	echo Delete "$INSTDIR\%%f" >> "%NSH%"
@@ -114,7 +122,7 @@ for /F %%d in ('dir /s /b /aD') do (
 	)
 )
 
-cd "%APP_DIR%"
+cd "%DIST_DIR%"
 
 for /F %%d in ('dir /s /b /ad^|sort /r') do (
 	set DIR_REL=%%d
